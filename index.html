@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Weather Widget</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #074251, #0b4b5a);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            width: 350px;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #2193b0;
+            margin-bottom: 10px;
+        }
+        p {
+            color: gray;
+            margin-bottom: 20px;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2193b0;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #176d85;
+        }
+        #weather {
+            margin-top: 25px;
+        }
+        .temperature {
+            font-size: 45px;
+            font-weight: bold;
+            color: #2193b0;
+            margin: 15px 0;
+        }
+        .details {
+            background: #f1f9fc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        #message {
+            margin-top: 15px;
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1> Weather</h1>
+        <p></p>
+        <select id="city">
+            <option value="Hunza">Hunza</option>
+            <option value="Murree">Murree</option>
+            <option value="Lahore">Lahore</option>
+        </select>
+        <button onclick="getWeather()">Check Weather</button>
+        <div id="weather"></div>
+        <p id="message"></p>
+    </div>
+    <script>
+     
+        async function getWeather() {
+           
+            let city = document.getElementById("city").value;
+           
+            let weatherDiv = document.getElementById("weather");
+           
+            let message = document.getElementById("message");
+            weatherDiv.innerHTML = "";
+            message.innerHTML = "Loading weather...";
+            try {
+               
+                let geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`;
+                
+                let geoResponse = await fetch(geoURL);
+                
+                let geoData = await geoResponse.json();
+               
+                if (!geoData.results) {
+                    throw new Error("City not found!");
+                }
+                
+                let latitude = geoData.results[0].latitude;
+                let longitude = geoData.results[0].longitude;
+            
+                let weatherURL = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`;
+            
+                let response = await fetch(weatherURL);
+               
+                let data = await response.json();
+              
+                let current = data.current;
+                
+                let condition = getCondition(current.weather_code);
+                
+                weatherDiv.innerHTML = `
+                    <h2>${city}</h2>
+                    <div class="temperature">
+                        ${current.temperature_2m}°C
+                    </div>
+                    <h3>${condition}</h3>
+                    <div class="details">
+                        <p>Humidity: ${current.relative_humidity_2m}%</p>
+                        <p>Wind Speed: ${current.wind_speed_10m} km/h</p>
+                    </div>
+                `;
+                message.innerHTML = "";
+            }
+            catch (error) {
+               
+                message.innerHTML = "Error: " + error.message;
+            }
+        }
+        
+        function getCondition(code) {
+            if (code === 0) {
+                return "Clear Sky ☀️";
+            }
+            else if (code <= 3) {
+                return "Partly Cloudy ☁️";
+            }
+            else if (code <= 48) {
+                return "Foggy 🌫️";
+            }
+            else if (code <= 67) {
+                return "Rainy 🌧️";
+            }
+            else if (code <= 77) {
+                return "Snowy ❄️";
+            }
+            else if (code <= 82) {
+                return "Rain Showers 🌦️";
+            }
+            else if (code <= 86) {
+                return "Snow Showers 🌨️";
+            }
+            else if (code >= 95) {
+                return "Thunderstorm ⛈️";
+            }
+            else {
+                return "Unknown Weather";
+            }
+        }
+    </script>
+</body>
+</html>
